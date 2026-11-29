@@ -1,0 +1,33 @@
+name: Frontend & Docs CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  clients-and-catalog:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/Clients
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install client workspace dependencies
+        run: npm ci || npm install
+
+      - name: Run frontend unit and WCAG component tests
+        run: npm run test
+
+      - name: Build Module Federation MFEs and Next.js Multi-Zones
+        run: npm run build
+
+      - name: Install Playwright browsers for BDD E2E
+        run: npx playwright install --with-deps chromium

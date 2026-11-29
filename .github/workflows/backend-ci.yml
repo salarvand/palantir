@@ -1,0 +1,44 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore Palantir.slnx
+
+      - name: Build Solution
+        run: dotnet build Palantir.slnx --no-restore --configuration Release
+
+      - name: Run Architecture Governance Tests
+        run: dotnet test tests/Palantir.ArchTests/Palantir.ArchTests.csproj --no-build --configuration Release
+
+      - name: Run All Unit Tests
+        run: dotnet test Palantir.slnx --no-build --configuration Release --filter "FullyQualifiedName~UnitTests"
+
+      - name: Trust ASP.NET Core HTTPS Dev Certificate
+        run: |
+          dotnet dev-certs https --clean || true
+          dotnet dev-certs https -ep /tmp/aspnetcore-dev.crt --format Pem --no-password
+          sudo cp /tmp/aspnetcore-dev.crt /usr/local/share/ca-certificates/aspnetcore-dev.crt
+          sudo update-ca-certificates
+          dotnet dev-certs https --trust || true
+
+      - name: Run Aspire Integration Tests
+        run: dotnet test tests/Palantir.IntegrationTests/Palantir.IntegrationTests.csproj --no-build --configuration Release
+
+      - name: Run Reqnroll BDD Tests
+        run: dotnet test tests/Palantir.BddTests/Palantir.BddTests.csproj --no-build --configuration Release
